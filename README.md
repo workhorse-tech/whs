@@ -1,2 +1,165 @@
-# whs-releases
-Workhorse Skills (whs) binaries and installer
+# Workhorse Skills
+
+`whs` installs skills from GitHub and checks which versions you have.
+A skill is a folder of instructions and supporting files for an app.
+You choose the repository, the skill and the app that can use it.
+
+Use macOS or Linux on arm64 or x86_64. Windows is unsupported.
+You need a terminal, curl, tar with gzip, OpenSSH 8.1 or newer,
+and either sha256sum or shasum. You can install without the GitHub CLI.
+
+## Check and install whs
+
+1. Open [Releases](https://github.com/workhorse-tech/whs/releases).
+   Choose a stable release with a version tag starting with `v`.
+   Use the number without the `v` in place of `0.1.0` below.
+   If there is no signed version yet, wait for one.
+2. Open a new empty folder in your terminal. Save
+   [the public signing key](keys/whs-release-signing.pub) there as
+   `whs-release-signing.pub`. Display the key.
+
+```bash
+cat whs-release-signing.pub
+```
+
+Check that you see one line. Compare its first two fields with the key on
+the [Workhorse profile](https://github.com/workhorse-tech).
+Both must show `ssh-ed25519` followed by the same long string.
+Ignore the comment after that string. Stop if a key is missing or differs.
+
+3. Run this block in Bash. It downloads the installer and the signed list
+   of checksums. It checks the signature and the installer file before it
+   runs the installer. If a check fails, stop and report the fault.
+
+```bash
+(
+  set -eu
+  version=0.1.0
+  base="https://github.com/workhorse-tech/whs/releases/download/v$version"
+  sums="whs-$version-SHA256SUMS"
+  for file in install.sh "$sums" "$sums.sig"; do
+    curl -q -fsSL --proto '=https' --proto-redir '=https' -o "$file" "$base/$file"
+  done
+  printf 'whs-release namespaces="whs-release" %s\n' "$(cat whs-release-signing.pub)" > allowed_signers
+  ssh-keygen -Y verify -f allowed_signers -I whs-release -n whs-release -s "$sums.sig" < "$sums"
+  grep '  install\.sh$' "$sums" > installer.sha256
+  if command -v sha256sum >/dev/null; then
+    sha256sum -c installer.sha256
+  else
+    shasum -a 256 -c installer.sha256
+  fi
+  sh install.sh --version "$version"
+)
+```
+
+Look for `Good "whs-release" signature`, `install.sh: OK` and the installer's
+confirmation that it verified the signature and SHA-256. The installer asks
+about the optional `whs` skill only if it finds a supported app. You can say no.
+Copy the final summary into a private note. It lists the installed files
+and gives the command to remove `whs`.
+
+4. Make the command available in this terminal. If you need it in every
+   terminal, add the same line to your shell's startup file yourself.
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+## Install your first skill
+
+Ask the person who shared the skill for the repository (`OWNER/REPO`),
+the release author's GitHub username (`PUBLISHER`) and the skill name (`SKILL`).
+Replace those words below. Use the GitHub account that accepted the invitation.
+The [access guide](ACCESS.md) explains what the repository owner needs to grant.
+
+1. Give the repository the local name `team`. Check the name and publisher
+   before you answer yes.
+
+```bash
+whs source add team OWNER/REPO --publisher PUBLISHER
+```
+
+For a private repository you may see `signin_required` and
+`Saved a pending source`. Continue to sign in. If you see a different
+error, check the repository and publisher with the person who shared them.
+
+2. Sign in. Open the GitHub page shown in your terminal. Enter the code
+   from your own terminal and approve Workhorse Skills. Wait for confirmation.
+
+```bash
+whs login --source team
+```
+
+3. Find your app under `--client`. Replace `APP` below with its listed value.
+
+```bash
+whs install --help
+```
+
+Install the skill for your user account. Review the destination before
+you confirm. Open a new session in your app to use it.
+
+```bash
+whs install team/SKILL --global --client APP
+```
+
+4. Check the installed skill and version.
+
+```bash
+whs status --global
+```
+
+5. When you want a newer release of this skill, review the proposed
+   changes and confirm the upgrade.
+
+```bash
+whs upgrade team/SKILL --global
+```
+
+If you already have the newest version, `whs` prints that version.
+You do not need to run another command.
+
+To update `whs` itself, repeat the installation with the new release number.
+On macOS, each update of `whs` makes macOS ask once whether it can use your
+saved sign-in. After an update, run `whs whoami --source team --online` in
+your terminal. Enter your Mac password and choose **Always Allow**.
+Until you do, an app that runs `whs` for you gets `keystore_interaction_required`.
+
+## Report a fault
+
+Run both commands. The second shows the system, kernel release and processor.
+Darwin means macOS. Send the version, operating system, failed step
+and error code to the person who shared the skill. For a public installer
+fault, use [Issues](https://github.com/workhorse-tech/whs/issues).
+Keep private names, paths, sign-in codes and credentials out of public reports.
+
+```bash
+whs version
+uname -srm
+```
+
+## Remove whs
+
+Sign out first. Repeat for each registered repository using its local name.
+
+```bash
+whs logout --source team
+```
+
+Run the command that starts with `rm -i` in the installer summary.
+For the default folder, use this command.
+
+```bash
+rm -i "$HOME/.local/bin/whs" "$HOME/.local/bin/.whs-receipt"
+```
+
+Check each path before you type `y` and press Enter.
+Removing these files leaves installed skills, shell completions, backups
+and project lock files in place. Review the paths in the summary before
+removing any of them. Signing out does not remove your GitHub access.
+
+Your settings, cached downloads and installation records also remain.
+On macOS they live in `~/Library/Application Support/whs`. On Linux they
+live in `~/.local/state/whs`, or `$XDG_STATE_HOME/whs` if you set an absolute
+state path. An explicit `WHS_STATE_DIR` takes precedence on either system.
+Keep this folder if you plan to manage the installed skills again.

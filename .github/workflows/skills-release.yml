@@ -1,0 +1,127 @@
+name: Package skills
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      whs_version:
+        description: Exact whs version without the leading v
+        type: string
+      whs_artifact:
+        description: Test only. Requires attach_to_draft false.
+        type: string
+      attach_to_draft:
+        type: boolean
+        default: true
+      draft_id:
+        description: Numeric ID of an empty draft targeting the calling commit
+        type: string
+      approver_id:
+        description: Numeric GitHub user ID of the designated approver. Required for a draft.
+        type: string
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Read the calling commit and its tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read the release tools at the called workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: engine
+          persist-credentials: false
+      - name: Get the calling run's binary
+        if: inputs.whs_artifact != '' && !inputs.attach_to_draft
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ inputs.whs_artifact }}
+          path: binary
+      - name: Verify the catalogue and compare both packages
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ inputs.whs_version }}
+          ARTIFACT: ${{ inputs.whs_artifact }}
+          ATTACH: ${{ inputs.attach_to_draft }}
+          DRAFT_ID: ${{ inputs.draft_id }}
+          APPROVER_ID: ${{ inputs.approver_id }}
+        run: |
+          args=()
+          if [[ "$ATTACH" == true ]]; then args+=(--for-draft "$DRAFT_ID" "$APPROVER_ID"); fi
+          if [[ -n "$ARTIFACT" ]]; then args+=(--artifact binary/whs); fi
+          tools=engine/tools
+          source_dir=source
+          if [[ -d engine/public-release/tools ]]; then
+            tools=engine/public-release/tools
+            if [[ -n "$ARTIFACT" && "$ATTACH" == false ]]; then
+              python3 -B engine/tests/release_workflow.py fixture fixture
+              source_dir=fixture
+            fi
+          fi
+          python3 -B "$tools/whs_release.py" build --source "$source_dir" --tag "$TAG" \
+            --assets assets --version "$VERSION" "${args[@]}" 2>&1 | tee package.log
+      - name: Save the package log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: skills-package-log
+          path: package.log
+      - name: Save both delivery formats
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: skills-release
+          path: assets/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  attach:
+    needs: package
+    if: inputs.attach_to_draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: skills-release
+    # Inherit the caller's token. Only a real draft caller grants contents write.
+    steps:
+      - name: Read the same release tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: engine
+          persist-credentials: false
+      - name: Get the compared assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: skills-release
+          path: assets
+      - name: Check the draft, attach the files and verify the draft again
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ inputs.draft_id }}
+          APPROVER_ID: ${{ inputs.approver_id }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          tools=engine/tools
+          if [[ -d engine/public-release/tools ]]; then tools=engine/public-release/tools; fi
+          python3 -B "$tools/whs_release.py" attach --assets assets --tag "$TAG" \
+            --repo "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --draft-id "$DRAFT_ID" \
+            --approver-id "$APPROVER_ID" 2>&1 | tee attach.log
+      - name: Save the draft log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: skills-attach-log
+          path: attach.log

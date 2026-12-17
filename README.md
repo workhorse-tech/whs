@@ -12,7 +12,7 @@ and either sha256sum or shasum. You can install without the GitHub CLI.
 
 1. Open [Releases](https://github.com/workhorse-tech/whs/releases).
    Choose a stable release with a version tag starting with `v`.
-   Use the number without the `v` in place of `0.2.0` below.
+   Use the number without the `v` in place of `0.2.1` below.
    If there is no signed version yet, wait for one.
 2. Open a new empty folder in your terminal. Save
    [the public signing key](keys/whs-release-signing.pub) there as
@@ -34,7 +34,7 @@ Ignore the comment after that string. Stop if a key is missing or differs.
 ```bash
 (
   set -eu
-  version=0.2.0
+  version=0.2.1
   base="https://github.com/workhorse-tech/whs/releases/download/v$version"
   sums="whs-$version-SHA256SUMS"
   for file in install.sh "$sums" "$sums.sig"; do
@@ -116,8 +116,11 @@ whs status
 whs upgrade org-ontology
 ```
 
+If an upgrade is available, `whs` shows the installed version and the new version.
 If you already have the newest version, `whs` prints that version.
-You do not need to run another command.
+If you installed an exact version with `--version`, `whs status` marks it as pinned.
+To allow upgrades, run `whs unpin org-ontology` and then `whs upgrade org-ontology`.
+With `--offline`, `whs` compares only cached releases.
 
 Register the source and sign in once for your account.
 To use a skill in one repository only, add `--project PATH` to

@@ -10,9 +10,24 @@ and either sha256sum or shasum. You can install without the GitHub CLI.
 
 ## Check and install whs
 
+```bash
+curl -fsSL https://github.com/workhorse-tech/whs/releases/latest/download/install.sh | sh
+```
+
+The installer uses its pinned signing key to verify the signed checksums and checks the program against them.
+
+For zsh or Bash, review the proposed startup lines and press Enter to accept them.
+Open a new terminal to use `whs` and tab completion.
+If you use fish, follow the PATH instruction in the summary if one appears.
+The optional `whs` skill gives your apps instructions for using the command. You can decline it.
+
+Run the same command later to update `whs`.
+
+### Check the installer before you run it
+
 1. Open [Releases](https://github.com/workhorse-tech/whs/releases).
    Choose a stable release with a version tag starting with `v`.
-   Use the number without the `v` in place of `0.3.1` below.
+   Use the number without the `v` in place of `0.3.2` below.
    If there is no signed version yet, wait for one.
 2. Open a new empty folder in your terminal. Save
    [the public signing key](keys/whs-release-signing.pub) there as
@@ -34,7 +49,7 @@ Ignore the comment after that string. Stop if a key is missing or differs.
 ```bash
 (
   set -eu
-  version=0.3.1
+  version=0.3.2
   base="https://github.com/workhorse-tech/whs/releases/download/v$version"
   sums="whs-$version-SHA256SUMS"
   for file in install.sh "$sums" "$sums.sig"; do
@@ -58,8 +73,8 @@ about the optional `whs` skill only if it finds a supported app. You can say no.
 Copy the final summary into a private note. It lists the installed files
 and gives the command to remove `whs`.
 
-4. Make the command available in this terminal. If you need it in every
-   terminal, add the same line to your shell's startup file yourself.
+4. Open a new terminal after accepting the startup lines.
+   To use the program in the current Bash or zsh session too, run this command.
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -71,9 +86,14 @@ Workhorse is built in. Sign in when whs asks.
 `whs` knows the Workhorse skills repository (`workhorse-tech/skills`) and the
 GitHub account that publishes its releases. You register nothing first.
 Use the GitHub account that accepted the invitation to that repository.
-These examples use the skill `org-ontology`.
 
-1. Install the skill.
+1. Without a name, whs installs every skill you can use.
+
+```bash
+whs install
+```
+
+To install just one skill, give its name.
 
 ```bash
 whs install org-ontology
@@ -84,18 +104,19 @@ terminal. Enter the code from your own terminal and approve Workhorse Skills.
 The installation continues after the confirmation.
 
 `whs` then lists each supported app that it found and the path for each app.
-By default, whs installs the skill for your user account. Review the scope,
-the apps and the paths before you confirm. Open a new session in your app to use it.
+By default, whs installs skills for your user account. Review the scope,
+the apps and the paths before you confirm. If `whs` refuses a skill, it explains
+why and installs the others. Open a new session in your app to use the skills.
 To install for one app only, add `--client` and its value, for example
 `--client codex`. Run `whs install --help` to see the values.
 
-2. Check the installed skill and version.
+2. Check the installed skills and versions.
 
 ```bash
 whs status
 ```
 
-3. When you want a newer release of this skill, review the proposed
+3. To update `org-ontology`, review the proposed
    changes and confirm the upgrade.
 
 ```bash
@@ -148,7 +169,7 @@ whs login --source team
 whs install team/NAME
 ```
 
-To update `whs` itself, repeat the installation with the new release number.
+To update `whs` itself, repeat the first installation command.
 On macOS, each update of `whs` makes macOS ask once whether it can use your
 saved sign-in. After an update, run `whs whoami --source workhorse --online` in
 your terminal. Enter your Mac password and choose **Always Allow**.
@@ -186,6 +207,8 @@ rm -i "$HOME/.local/bin/whs" "$HOME/.local/bin/.whs-receipt"
 ```
 
 Check each path before you type `y` and press Enter.
+Remove the lines from `# >>> whs >>>` through `# <<< whs <<<` in each startup file
+the summary names. Keep the other lines.
 Removing these files leaves installed skills, shell completions, backups
 and project lock files in place. Review the paths in the summary before
 removing any of them. Signing out does not remove your GitHub access.

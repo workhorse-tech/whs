@@ -12,7 +12,7 @@ and either sha256sum or shasum. You can install without the GitHub CLI.
 
 1. Open [Releases](https://github.com/workhorse-tech/whs/releases).
    Choose a stable release with a version tag starting with `v`.
-   Use the number without the `v` in place of `0.2.2` below.
+   Use the number without the `v` in place of `0.3.0` below.
    If there is no signed version yet, wait for one.
 2. Open a new empty folder in your terminal. Save
    [the public signing key](keys/whs-release-signing.pub) there as
@@ -34,7 +34,7 @@ Ignore the comment after that string. Stop if a key is missing or differs.
 ```bash
 (
   set -eu
-  version=0.2.2
+  version=0.3.0
   base="https://github.com/workhorse-tech/whs/releases/download/v$version"
   sums="whs-$version-SHA256SUMS"
   for file in install.sh "$sums" "$sums.sig"; do
@@ -65,10 +65,61 @@ and gives the command to remove `whs`.
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-## Install your first skill
+## Install a Workhorse skill
+
+Workhorse is built in. Sign in when whs asks.
+`whs` knows the Workhorse skills repository (`workhorse-tech/skills`) and the
+GitHub account that publishes its releases. You register nothing first.
+Use the GitHub account that accepted the invitation to that repository.
+These examples use the skill `org-ontology`.
+
+1. Install the skill.
+
+```bash
+whs install org-ontology
+```
+
+If you are not signed in, `whs` asks you to sign in. Open the GitHub page shown in your
+terminal. Enter the code from your own terminal and approve Workhorse Skills.
+The installation continues after the confirmation.
+
+`whs` then lists each supported app that it found and the path for each app.
+By default, whs installs the skill for your user account. Review the scope,
+the apps and the paths before you confirm. Open a new session in your app to use it.
+To install for one app only, add `--client` and its value, for example
+`--client codex`. Run `whs install --help` to see the values.
+
+2. Check the installed skill and version.
+
+```bash
+whs status
+```
+
+3. When you want a newer release of this skill, review the proposed
+   changes and confirm the upgrade.
+
+```bash
+whs upgrade org-ontology
+```
+
+If an upgrade is available, `whs` shows the installed version and the new version.
+If you already have the newest version, `whs` prints that version.
+If you installed an exact version with `--version`, `whs status` marks it as pinned.
+To allow upgrades, run `whs unpin org-ontology` and then `whs upgrade org-ontology`.
+With `--offline`, `whs` compares only cached releases.
+
+Without an interactive terminal, `whs install` does not start the sign-in.
+If an app or a script reports `signin_required`, run `whs login` in your
+terminal and try again.
+To use a skill in one repository only, add `--project PATH` to
+`install`, `status`, `upgrade` and `uninstall`.
+Use `.` for PATH inside that repository.
+For example, run `whs status --project .` in that Git worktree.
+
+## Install from another repository
 
 Ask the person who shared the skill for the repository (`OWNER/REPO`),
-the release author's GitHub username (`PUBLISHER`) and the skill name (`org-ontology` in these examples).
+the release author's GitHub username (`PUBLISHER`) and the skill name.
 Replace those words below. Use the GitHub account that accepted the invitation.
 The [access guide](ACCESS.md) explains what the repository owner needs to grant.
 
@@ -90,50 +141,18 @@ error, check the repository and publisher with the person who shared them.
 whs login --source team
 ```
 
-3. Find your app under `--client`. Replace `codex` below with its listed value.
+3. Install the skill. Replace `NAME` with the skill name. The prefix `team/`
+   selects this repository.
 
 ```bash
-whs install --help
+whs install team/NAME
 ```
-
-By default, whs installs the skill for your user account. Review the scope and path before
-you confirm. Open a new session in your app to use it.
-
-```bash
-whs install org-ontology --client codex
-```
-
-4. Check the installed skill and version.
-
-```bash
-whs status
-```
-
-5. When you want a newer release of this skill, review the proposed
-   changes and confirm the upgrade.
-
-```bash
-whs upgrade org-ontology
-```
-
-If an upgrade is available, `whs` shows the installed version and the new version.
-If you already have the newest version, `whs` prints that version.
-If you installed an exact version with `--version`, `whs status` marks it as pinned.
-To allow upgrades, run `whs unpin org-ontology` and then `whs upgrade org-ontology`.
-With `--offline`, `whs` compares only cached releases.
-
-Register the source and sign in once for your account.
-To use a skill in one repository only, add `--project PATH` to
-`install`, `status`, `upgrade` and `uninstall`.
-Use `.` for PATH inside that repository.
-For example, run `whs status --project .` in that Git worktree.
-If several sources or selections have the same name, use `team/org-ontology`
-to select the copy from `team`.
 
 To update `whs` itself, repeat the installation with the new release number.
 On macOS, each update of `whs` makes macOS ask once whether it can use your
-saved sign-in. After an update, run `whs whoami --source team --online` in
+saved sign-in. After an update, run `whs whoami --source workhorse --online` in
 your terminal. Enter your Mac password and choose **Always Allow**.
+If you gave the source another name, use the name that `whs source list` shows.
 Until you do, an app that runs `whs` for you gets `keystore_interaction_required`.
 
 ## Report a fault
@@ -151,10 +170,12 @@ uname -srm
 
 ## Remove whs
 
-Sign out first. Repeat for each registered repository using its local name.
+Sign out first. Run `whs source list` to see the local name of each source.
+Repeat the command for each name. The built-in source has the name `workhorse`
+unless you added it under another name.
 
 ```bash
-whs logout --source team
+whs logout --source workhorse
 ```
 
 Run the command that starts with `rm -i` in the installer summary.

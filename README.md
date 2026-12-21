@@ -5,8 +5,8 @@ A skill is a folder of instructions and supporting files for an app.
 You choose the repository, the skill and the app that can use it.
 
 Use macOS or Linux on arm64 or x86_64. Windows is unsupported.
-You need a terminal, curl, tar with gzip, OpenSSH 8.1 or newer,
-and either sha256sum or shasum. You can install without the GitHub CLI.
+You need a terminal, `curl`, `tar` with `gzip`, OpenSSH 8.1 or newer,
+and either `sha256sum` or `shasum`. You can install without the GitHub CLI.
 
 ## Check and install whs
 
@@ -21,13 +21,14 @@ Open a new terminal to use `whs` and tab completion.
 If you use fish, follow the PATH instruction in the summary if one appears.
 The optional `whs` skill gives your apps instructions for using the command. You can decline it.
 
-Run the same command later to update `whs`.
+To update `whs` later, run `whs update`. It needs version 0.4.0 or later: see [Update the program](#update-the-program).
+With an earlier version, or if `whs` cannot start, run the installer command above again.
 
 ### Check the installer before you run it
 
 1. Open [Releases](https://github.com/workhorse-tech/whs/releases).
    Choose a stable release with a version tag starting with `v`.
-   Use the number without the `v` in place of `0.3.2` below.
+   Use the number without the `v` in place of `0.4.0` below.
    If there is no signed version yet, wait for one.
 2. Open a new empty folder in your terminal. Save
    [the public signing key](keys/whs-release-signing.pub) there as
@@ -49,7 +50,7 @@ Ignore the comment after that string. Stop if a key is missing or differs.
 ```bash
 (
   set -eu
-  version=0.3.2
+  version=0.4.0
   base="https://github.com/workhorse-tech/whs/releases/download/v$version"
   sums="whs-$version-SHA256SUMS"
   for file in install.sh "$sums" "$sums.sig"; do
@@ -82,12 +83,12 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ## Install a Workhorse skill
 
-Workhorse is built in. Sign in when whs asks.
+Workhorse is built in. Sign in when `whs` asks.
 `whs` knows the Workhorse skills repository (`workhorse-tech/skills`) and the
 GitHub account that publishes its releases. You register nothing first.
 Use the GitHub account that accepted the invitation to that repository.
 
-1. Without a name, whs installs every skill you can use.
+1. Without a name, `whs` installs every skill you can use.
 
 ```bash
 whs install
@@ -104,7 +105,7 @@ terminal. Enter the code from your own terminal and approve Workhorse Skills.
 The installation continues after the confirmation.
 
 `whs` then lists each supported app that it found and the path for each app.
-By default, whs installs skills for your user account. Review the scope,
+By default, `whs` installs skills for your user account. Review the scope,
 the apps and the paths before you confirm. If `whs` refuses a skill, it explains
 why and installs the others. Open a new session in your app to use the skills.
 To install for one app only, add `--client` and its value, for example
@@ -169,10 +170,51 @@ whs login --source team
 whs install team/NAME
 ```
 
-To update `whs` itself, repeat the first installation command.
-On macOS, each update of `whs` makes macOS ask once whether it can use your
+## Update the program
+
+`whs update` replaces the program. `whs upgrade` advances installed skills. A version before 0.4.0 has no `whs update`: run the installer command again.
+
+Check the installed version and the newest stable release without downloading the program.
+
+```bash
+whs update --check
+```
+
+To download, verify and test the candidate without replacing anything, run
+
+```bash
+whs update --dry-run
+```
+
+Review the versions, the installation path and the backup path before you confirm.
+
+```bash
+whs update
+```
+
+Only the program and receipt change. The shell completions and the `whs` agent skill
+stay unchanged. Run the completion command in the result to write the file again.
+The installer with `--with-skill` installs the skill for every app it detects.
+It backs up each existing copy. With `--force` it also replaces the program.
+
+To go back, replace `OLD` with the previous version number.
+
+```bash
+whs update --version OLD
+```
+
+If `whs` cannot start, use the printed installer command for the previous version.
+Follow [Check and install whs](https://github.com/workhorse-tech/whs#check-and-install-whs)
+to check the installer first. Keep the printed `--version`, `--force` and `--dest` arguments.
+Leave `whs.previous-OLD` beside the program. Copying it back skips the lock and receipt.
+
+A release below 0.4.0 has no `update` command or update repair.
+If a downgrade stops after the rename, check the process before moving the stale lock.
+Follow the installer's instructions and reinstall the selected version.
+
+On macOS, an update of `whs` can make macOS ask whether it can use your
 saved sign-in. After an update, run `whs whoami --source workhorse --online` in
-your terminal. Enter your Mac password and choose **Always Allow**.
+your terminal. Enter your Mac password and choose Always Allow.
 If you gave the source another name, use the name that `whs source list` shows.
 Until you do, an app that runs `whs` for you gets `keystore_interaction_required`.
 

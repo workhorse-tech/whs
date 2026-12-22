@@ -16,10 +16,29 @@ curl -fsSL https://github.com/workhorse-tech/whs/releases/latest/download/instal
 
 The installer uses its pinned signing key to verify the signed checksums and checks the program against them.
 
-For zsh or Bash, review the proposed startup lines and press Enter to accept them.
-Open a new terminal to use `whs` and tab completion.
-If you use fish, follow the PATH instruction in the summary if one appears.
-The optional `whs` skill gives your apps instructions for using the command. You can decline it.
+To open GitHub yourself, use this form of the installer.
+
+```bash
+export WHS_NO_BROWSER=1
+curl -fsSL https://github.com/workhorse-tech/whs/releases/latest/download/install.sh | sh
+```
+
+1. If the installer finds a supported app, it offers the optional `whs` skill. It tells your apps how to use the command.
+2. Only zsh and Bash users see the proposed startup lines. Press Enter to accept them.
+   For fish, follow the PATH instruction in the summary if one appears.
+3. The installer runs `whs install` for you.
+   If you are not signed in, `whs` asks you to sign in.
+   Press Enter to open GitHub when prompted. Over SSH, open the address shown without pressing Enter.
+   If the browser does not open, use the same address.
+   Enter the code from your own terminal and approve Workhorse Skills.
+4. Check the apps and paths. With several skills, enter `y` for all, `c` to choose by number or `n` for none.
+   After `c`, separate the numbers with spaces. Review the plan for your choice and enter `y` to confirm.
+5. Follow the PATH instructions in the summary. Start a new session in your app to use the skills.
+
+For a separate sign-in, pass `--no-browser` to the `login` command.
+The installer skips the skills step with `--no-skills`, with `--quiet` or without a terminal.
+For unattended installation, pass `--skills` to install all available skills with an existing credential.
+The installer then returns the exit code from the skills step.
 
 To update `whs` later, run `whs update`. It needs version 0.4.0 or later: see [Update the program](#update-the-program).
 With an earlier version, or if `whs` cannot start, run the installer command above again.
@@ -28,7 +47,7 @@ With an earlier version, or if `whs` cannot start, run the installer command abo
 
 1. Open [Releases](https://github.com/workhorse-tech/whs/releases).
    Choose a stable release with a version tag starting with `v`.
-   Use the number without the `v` in place of `0.4.0` below.
+   Use the number without the `v` in place of `0.4.2` below.
    If there is no signed version yet, wait for one.
 2. Open a new empty folder in your terminal. Save
    [the public signing key](keys/whs-release-signing.pub) there as
@@ -50,7 +69,7 @@ Ignore the comment after that string. Stop if a key is missing or differs.
 ```bash
 (
   set -eu
-  version=0.4.0
+  version=0.4.2
   base="https://github.com/workhorse-tech/whs/releases/download/v$version"
   sums="whs-$version-SHA256SUMS"
   for file in install.sh "$sums" "$sums.sig"; do
@@ -71,8 +90,7 @@ Ignore the comment after that string. Stop if a key is missing or differs.
 Look for `Good "whs-release" signature`, `install.sh: OK` and the installer's
 confirmation that it verified the signature and SHA-256. The installer asks
 about the optional `whs` skill only if it finds a supported app. You can say no.
-Copy the final summary into a private note. It lists the installed files
-and gives the command to remove `whs`.
+Keep the uninstall command from the program summary. Do not save your sign-in code.
 
 4. Open a new terminal after accepting the startup lines.
    To use the program in the current Bash or zsh session too, run this command.
@@ -81,14 +99,14 @@ and gives the command to remove `whs`.
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-## Install a Workhorse skill
+## Install skills later
 
 Workhorse is built in. Sign in when `whs` asks.
 `whs` knows the Workhorse skills repository (`workhorse-tech/skills`) and the
 GitHub account that publishes its releases. You register nothing first.
 Use the GitHub account that accepted the invitation to that repository.
 
-1. Without a name, `whs` installs every skill you can use.
+1. If you skipped the skills or received access later, run this command to choose again.
 
 ```bash
 whs install
@@ -100,11 +118,7 @@ To install just one skill, give its name.
 whs install org-ontology
 ```
 
-If you are not signed in, `whs` asks you to sign in. Open the GitHub page shown in your
-terminal. Enter the code from your own terminal and approve Workhorse Skills.
-The installation continues after the confirmation.
-
-`whs` then lists each supported app that it found and the path for each app.
+`whs` lists each supported app that it found and the path for each app.
 By default, `whs` installs skills for your user account. Review the scope,
 the apps and the paths before you confirm. If `whs` refuses a skill, it explains
 why and installs the others. Open a new session in your app to use the skills.
@@ -156,7 +170,8 @@ For a private repository you may see `signin_required` and
 `Saved a pending source`. Continue to sign in. If you see a different
 error, check the repository and publisher with the person who shared them.
 
-2. Sign in. Open the GitHub page shown in your terminal. Enter the code
+2. Sign in. Press Enter to open the GitHub page when prompted.
+   Over SSH, open the address shown yourself. Enter the code
    from your own terminal and approve Workhorse Skills. Wait for confirmation.
 
 ```bash
